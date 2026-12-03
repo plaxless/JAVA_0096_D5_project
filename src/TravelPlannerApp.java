@@ -79,6 +79,10 @@ public class TravelPlannerApp {
         int days = Math.max(1, readInt("여행 일수 >> ", 1));
         int startMin = readTime("하루 일정 시작 시각 (기본 09:00) >> ", 9 * 60);
         int endMin = readTime("하루 일정 종료 시각 (기본 21:00) >> ", 21 * 60);
+        while (endMin <= startMin) {
+            System.out.println("종료 시각이 시작 시각보다 늦어야 합니다.");
+            endMin = readTime("하루 일정 종료 시각 (기본 21:00) >> ", 21 * 60);
+        }
         Trip t = manager.createTrip(title, dest, start, days, startMin, endMin);
         System.out.println("여행이 만들어졌습니다: " + t);
         System.out.println("→ 3번 메뉴에서 이 여행을 열어 가고 싶은 장소를 추가하세요.");
@@ -126,6 +130,10 @@ public class TravelPlannerApp {
         if (days != t.getDays()) t.setDays(days);
         int s = readTime("하루 시작 [" + Visit.formatTime(t.getDayStartMin()) + "] >> ", t.getDayStartMin());
         int e = readTime("하루 종료 [" + Visit.formatTime(t.getDayEndMin()) + "] >> ", t.getDayEndMin());
+        while (e <= s) {
+            System.out.println("종료 시각이 시작 시각보다 늦어야 합니다.");
+            e = readTime("하루 종료 [" + Visit.formatTime(t.getDayEndMin()) + "] >> ", t.getDayEndMin());
+        }
         if (s != t.getDayStartMin() || e != t.getDayEndMin()) t.setDayTime(s, e);
         System.out.println("수정되었습니다: " + t);
     }

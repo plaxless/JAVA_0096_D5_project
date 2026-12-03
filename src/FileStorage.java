@@ -109,7 +109,12 @@ public class FileStorage {
                 }
             }
         } catch (RuntimeException e) {
-            throw new IOException("저장 파일 형식이 올바르지 않습니다: " + e.getMessage(), e);
+            // 망가진 파일을 그대로 두면 종료할 때 빈 데이터로 덮어써 버리므로 따로 복사해 둔다
+            File backup = new File(file.getPath() + ".bak");
+            java.nio.file.Files.copy(file.toPath(), backup.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            throw new IOException("저장 파일 형식이 올바르지 않습니다: " + e.getMessage()
+                    + "\n(원래 파일은 " + backup.getPath() + " 로 복사해 두었습니다)", e);
         }
     }
 

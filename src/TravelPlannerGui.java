@@ -144,7 +144,7 @@ public class TravelPlannerGui extends JFrame {
         } catch (Exception e) {
             // 실패하면 기본 룩앤필 사용
         }
-        MapsService maps = new OfflineMapsService();   // Google 키 없이 오프라인 지도 사용
+        MapsService maps = new OfflineMapsService();   // 오프라인 지도 사용
 
         // Swing 화면은 반드시 이벤트 스레드에서 만든다
         SwingUtilities.invokeLater(() -> {
@@ -570,6 +570,7 @@ public class TravelPlannerGui extends JFrame {
 
     private void addPlace() {
         if (current == null) return;
+        finishTyping(placeField);   // 한글 조합 중인 글자를 먼저 확정
         String query = placeField.getText().trim();
         if (query.isEmpty()) {
             showError("장소 이름을 입력하세요. (예: 경복궁)");
@@ -660,6 +661,7 @@ public class TravelPlannerGui extends JFrame {
             @Override
             protected void done() {
                 setBusy(null);
+                toFront();   // 입력 창이 메인 창 뒤로 숨지 않도록 메인 창을 맨 앞으로
                 Place found = null;
                 try {
                     found = get();
@@ -676,6 +678,17 @@ public class TravelPlannerGui extends JFrame {
                 }
             }
         }.execute();
+    }
+
+    /**
+     * 텍스트 칸에서 한글을 조합 중이면(마지막 글자 밑줄 상태) 그 글자를 확정한다.
+     * Mac 에서 조합 중에 대화상자를 띄우면 입력기가 꼬여 창이 멈춘 것처럼 보일 수 있다.
+     */
+    private static void finishTyping(JTextField field) {
+        java.awt.im.InputContext ic = field.getInputContext();
+        if (ic != null) {
+            ic.endComposition();
+        }
     }
 
     /** 검색에 실패했을 때 위도/경도를 직접 입력받는다. 취소하면 null. */
