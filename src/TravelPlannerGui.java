@@ -20,7 +20,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -39,12 +38,10 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableRowSorter;
 
 /**
  * 여행 일정 플래너 - Swing GUI 버전 (프로그램 시작점).
@@ -83,7 +80,6 @@ public class TravelPlannerGui extends JFrame {
     private final JTextField placeField = new JTextField(18);
     private final PlaceTableModel placeModel = new PlaceTableModel();
     private final JTable placeTable = new JTable(placeModel);
-    private final TableRowSorter<PlaceTableModel> placeSorter = new TableRowSorter<>(placeModel);
     private final JComboBox<String> categoryFilter = new JComboBox<>();
     private final JProgressBar progressBar = new JProgressBar(0, 100);
 
@@ -144,7 +140,6 @@ public class TravelPlannerGui extends JFrame {
         SwingUtilities.invokeLater(() -> {
             TravelPlannerGui frame = new TravelPlannerGui(maps);
             frame.setVisible(true);
-            frame.showUpcomingAlert();
         });
     }
 
@@ -247,7 +242,6 @@ public class TravelPlannerGui extends JFrame {
         top.add(lodgingButton);
 
         // 표 설정
-        placeTable.setRowSorter(placeSorter);            // 열 제목을 누르면 정렬
         placeTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         placeTable.setRowHeight(24);
         placeTable.getColumnModel().getColumn(0).setMaxWidth(50);
@@ -388,13 +382,24 @@ public class TravelPlannerGui extends JFrame {
 
     /** 선택한 카테고리의 장소만 표에 보이게 한다. (조건 검색) */
     private void applyCategoryFilter() {
+        if (current == null) {
+            placeModel.setPlaces(new ArrayList<>());
+            return;
+        }
         String selected = (String) categoryFilter.getSelectedItem();
         if (selected == null || selected.equals(ALL_CATEGORIES)) {
-            placeSorter.setRowFilter(null);
-        } else {
-            placeSorter.setRowFilter(RowFilter.regexFilter("^" + Pattern.quote(selected) + "$", 2));
+            placeModel.setPlaces(current.getPlaces());
+            return;
         }
+        List<Place> filtered = new ArrayList<>();
+        for (Place p : current.getPlaces()) {
+            if (p.getCategory().equals(selected)) {
+                filtered.add(p);
+            }
+        }
+        placeModel.setPlaces(filtered);
     }
+
 
     /** 방문 완료한 장소 비율을 진행률 바에 표시한다. */
     private void refreshProgress() {
@@ -627,8 +632,7 @@ public class TravelPlannerGui extends JFrame {
             showError("표에서 장소를 먼저 선택하세요.");
             return null;
         }
-        // 정렬/필터 때문에 화면의 줄 번호와 실제 데이터 번호가 다를 수 있어 변환한다
-        return placeModel.getPlaceAt(placeTable.convertRowIndexToModel(viewRow));
+        return placeModel.getPlaceAt(viewRow);
     }
 
     /** 지도(오프라인 목록)에서 장소를 찾는다. 못 찾으면 위도/경도를 직접 입력받는다. 취소하면 null. */
@@ -749,7 +753,7 @@ public class TravelPlannerGui extends JFrame {
     }
 
     // =====================================================================
-    //  달력 날짜 클릭, 출발 임박 알림
+    //  달력 날짜 클릭
     // =====================================================================
 
     /** 달력에서 날짜를 눌렀을 때: 그 날짜에 해당하는 여행의 일정을 보여 준다. */
@@ -782,30 +786,6 @@ public class TravelPlannerGui extends JFrame {
         }
         JOptionPane.showMessageDialog(this, text.toString().trim(), date.toString(),
                 JOptionPane.INFORMATION_MESSAGE);
-    }
-
-    /** 프로그램을 켰을 때: 출발이 3일 이내로 다가온 여행이 있으면 알림 창을 띄운다. */
-    public void showUpcomingAlert() {
-        StringBuilder text = new StringBuilder();
-        LocalDate today = LocalDate.now();
-        for (Trip t : manager.getAllTrips()) {
-            long daysLeft = ChronoUnit.DAYS.between(today, t.getStartDate());
-            if (daysLeft >= 0 && daysLeft <= 3) {
-                text.append("• ").append(t.getTitle()).append(" : ")
-                        .append(daysLeft == 0 ? "오늘 출발!" : "출발 " + daysLeft + "일 전")
-                        .append(" (").append(t.getStartDate()).append(")");
-                if (t.getPlaces().isEmpty()) {
-                    text.append("\n    → 아직 장소를 추가하지 않았어요.");
-                } else if (t.getItinerary() == null) {
-                    text.append("\n    → 아직 일정을 만들지 않았어요.");
-                }
-                text.append("\n");
-            }
-        }
-        if (text.length() > 0) {
-            JOptionPane.showMessageDialog(this, "출발이 얼마 남지 않은 여행이 있습니다.\n\n" + text,
-                    "출발 임박 알림", JOptionPane.WARNING_MESSAGE);
-        }
     }
 
     // =====================================================================

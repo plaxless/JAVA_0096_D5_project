@@ -37,7 +37,7 @@ public class PlaceTableModel extends AbstractTableModel {
     @Override
     public Class<?> getColumnClass(int column) {
         if (column == 0) return Boolean.class;   // 체크박스
-        if (column == 3) return Integer.class;   // 숫자 정렬
+        if (column == 3) return Integer.class;   // 숫자 (오른쪽 정렬로 표시)
         return String.class;
     }
 
