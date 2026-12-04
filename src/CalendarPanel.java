@@ -15,12 +15,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-/**
- * 달력 뷰. 여행 기간에 해당하는 날짜를 색으로 표시한다.
- * - 주황색: 지금 선택한 여행의 날짜 (몇 일차인지도 표시)
- * - 하늘색: 다른 여행의 날짜
- * 날짜를 누르면 onDayClicked 로 알려 준다.
- */
 public class CalendarPanel extends JPanel {
     private static final Color SELECTED_TRIP = new Color(255, 200, 120);
     private static final Color OTHER_TRIP = new Color(190, 220, 250);
@@ -63,7 +57,6 @@ public class CalendarPanel extends JPanel {
         this.onDayClicked = action;
     }
 
-    /** 표시할 여행 목록과 선택된 여행을 바꾼다. 선택된 여행이 있으면 그 여행의 출발 달로 이동한다. */
     public void setData(Collection<Trip> trips, Trip selected) {
         this.trips = trips;
         this.selected = selected;
@@ -78,7 +71,6 @@ public class CalendarPanel extends JPanel {
         rebuild();
     }
 
-    /** 현재 달의 날짜 칸들을 새로 만든다. */
     private void rebuild() {
         monthLabel.setText(month.getYear() + "년 " + month.getMonthValue() + "월");
         grid.removeAll();
@@ -91,7 +83,6 @@ public class CalendarPanel extends JPanel {
             grid.add(head);
         }
 
-        // 1일이 시작하는 요일만큼 빈 칸 (일요일=0 ... 토요일=6)
         int offset = month.atDay(1).getDayOfWeek().getValue() % 7;
         for (int i = 0; i < offset; i++) {
             grid.add(new JLabel());
@@ -123,7 +114,7 @@ public class CalendarPanel extends JPanel {
         }
 
         JButton button = new JButton(text);
-        button.setContentAreaFilled(false);  // 룩앤필과 상관없이 배경색이 보이도록
+        button.setContentAreaFilled(false);
         button.setOpaque(true);
         button.setBackground(background);
         button.setFocusPainted(false);

@@ -43,62 +43,45 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * 여행 일정 플래너 - Swing GUI 버전 (프로그램 시작점).
- *
- * 콘솔 버전에서 만든 클래스(Trip, Place, TripManager, RouteOptimizer, FileStorage, OfflineMapsService ...)를
- * 그대로 쓰고, 화면만 Swing 으로 바꿨다.
- *
- * 화면 구성
- *  - 왼쪽: 여행 목록(JList) + 검색창 + 새 여행/수정/삭제 버튼
- *  - 오른쪽 탭: [장소] JTable + 완료 체크박스 + 진행률 바 / [일정] 일정표
- *               [달력] 달력 뷰
- */
 public class TravelPlannerGui extends JFrame {
     private static final String DATA_FILE = "data/trips.txt";
     private static final String ALL_CATEGORIES = "전체";
     private static final String[] DEFAULT_CATEGORIES = {"관광", "맛집", "카페", "쇼핑", "기타"};
 
-    // ----- 콘솔 버전과 같은 로직 객체들 -----
     private final TripManager manager = new TripManager();
     private final FileStorage storage = new FileStorage(DATA_FILE);
     private final MapsService maps;
     private final RouteOptimizer optimizer;
 
-    private Trip current;   // 지금 선택된 여행 (없으면 null)
+    private Trip current;
 
-    // ----- 왼쪽: 여행 목록 -----
     private final DefaultListModel<Trip> tripListModel = new DefaultListModel<>();
     private final JList<Trip> tripList = new JList<>(tripListModel);
     private final JTextField searchField = new JTextField();
 
-    // ----- 오른쪽: 여행 상세 -----
     private final JLabel headerLabel = new JLabel(" ");
     private final JTabbedPane tabs = new JTabbedPane();
 
-    // [장소] 탭
     private final JTextField placeField = new JTextField(18);
     private final PlaceTableModel placeModel = new PlaceTableModel();
     private final JTable placeTable = new JTable(placeModel);
     private final JComboBox<String> categoryFilter = new JComboBox<>();
     private final JProgressBar progressBar = new JProgressBar(0, 100);
 
-    // [일정] 탭
     private final DefaultTableModel itineraryModel = new DefaultTableModel(
             new String[]{"일차", "날짜", "도착", "출발", "장소", "카테고리", "이동(분)"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
-            return false;   // 일정표는 보기 전용
+            return false;
         }
     };
     private final JLabel itineraryInfo = new JLabel(" ");
 
-    // [달력] 탭
     private final CalendarPanel calendarPanel = new CalendarPanel();
 
     private final JLabel statusLabel = new JLabel(" ");
-    private final List<JButton> tripButtons = new ArrayList<>();  // 여행을 선택해야 쓸 수 있는 버튼들
-    private boolean updatingFilter;   // 콤보박스를 코드로 바꾸는 중인지 (이벤트 무시용)
+    private final List<JButton> tripButtons = new ArrayList<>();
+    private boolean updatingFilter;
 
     public TravelPlannerGui(MapsService maps) {
         super("여행 일정 플래너");
@@ -116,7 +99,6 @@ public class TravelPlannerGui extends JFrame {
         refreshTripList();
         statusLabel.setText("지도: " + maps.getName());
 
-        // 창을 닫을 때 자동 저장
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -132,20 +114,14 @@ public class TravelPlannerGui extends JFrame {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception e) {
-            // 실패하면 기본 룩앤필 사용
         }
-        MapsService maps = new OfflineMapsService();   // 오프라인 지도 사용
+        MapsService maps = new OfflineMapsService();
 
-        // Swing 화면은 반드시 이벤트 스레드에서 만든다
         SwingUtilities.invokeLater(() -> {
             TravelPlannerGui frame = new TravelPlannerGui(maps);
             frame.setVisible(true);
         });
     }
-
-    // =====================================================================
-    //  화면 만들기
-    // =====================================================================
 
     private void buildUi() {
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildTripListPanel(), buildDetailPanel());
@@ -157,7 +133,6 @@ public class TravelPlannerGui extends JFrame {
         add(statusLabel, BorderLayout.SOUTH);
     }
 
-    /** 왼쪽: 검색창 + 여행 목록 + 버튼 */
     private JPanel buildTripListPanel() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
         panel.setBorder(BorderFactory.createTitledBorder("내 여행"));
@@ -166,7 +141,6 @@ public class TravelPlannerGui extends JFrame {
         searchPanel.add(new JLabel("검색"), BorderLayout.WEST);
         searchPanel.add(searchField, BorderLayout.CENTER);
         searchField.setToolTipText("여행 이름, 지역, 장소 이름으로 검색");
-        // 키 입력 이벤트: 글자를 칠 때마다 목록을 다시 거른다
         searchField.addKeyListener(new KeyAdapter() {
             @Override
             public void keyReleased(KeyEvent e) {
@@ -203,7 +177,6 @@ public class TravelPlannerGui extends JFrame {
         return panel;
     }
 
-    /** 오른쪽: 여행 제목 + 탭 3개 */
     private JPanel buildDetailPanel() {
         headerLabel.setFont(headerLabel.getFont().deriveFont(Font.BOLD, 15f));
         headerLabel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -219,14 +192,13 @@ public class TravelPlannerGui extends JFrame {
         return panel;
     }
 
-    /** [장소] 탭: 장소 추가 입력창, 장소 표, 진행률 바 */
     private JPanel buildPlacesTab() {
         JButton addButton = new JButton("검색해서 추가");
         JButton lodgingButton = new JButton("숙소 설정");
         JButton editButton = new JButton("수정");
         JButton deleteButton = new JButton("삭제");
         addButton.addActionListener(e -> addPlace());
-        placeField.addActionListener(e -> addPlace());      // 입력창에서 Enter 를 눌러도 추가
+        placeField.addActionListener(e -> addPlace());
         lodgingButton.addActionListener(e -> setLodging());
         editButton.addActionListener(e -> editPlace());
         deleteButton.addActionListener(e -> deletePlace());
@@ -241,17 +213,15 @@ public class TravelPlannerGui extends JFrame {
         top.add(addButton);
         top.add(lodgingButton);
 
-        // 표 설정
         placeTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         placeTable.setRowHeight(24);
         placeTable.getColumnModel().getColumn(0).setMaxWidth(50);
         placeTable.getColumnModel().getColumn(3).setMaxWidth(70);
         placeTable.getColumnModel().getColumn(4).setPreferredWidth(220);
-        placeModel.setOnVisitedChanged(this::refreshProgress);   // 체크박스 → 진행률 갱신
+        placeModel.setOnVisitedChanged(this::refreshProgress);
         placeTable.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                // 더블클릭하면 수정 (체크박스 열은 제외)
                 if (e.getClickCount() == 2 && placeTable.columnAtPoint(e.getPoint()) != 0) {
                     editPlace();
                 }
@@ -260,7 +230,7 @@ public class TravelPlannerGui extends JFrame {
         placeTable.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_DELETE) {   // Delete 키로 삭제
+                if (e.getKeyCode() == KeyEvent.VK_DELETE) {
                     deletePlace();
                 }
             }
@@ -291,7 +261,6 @@ public class TravelPlannerGui extends JFrame {
         return panel;
     }
 
-    /** [일정] 탭: 일정 만들기 버튼, 일정표 */
     private JPanel buildItineraryTab() {
         JButton buildButton = new JButton("동선 최적화 → 일정 만들기");
         buildButton.addActionListener(e -> buildItinerary());
@@ -312,11 +281,6 @@ public class TravelPlannerGui extends JFrame {
         return panel;
     }
 
-    // =====================================================================
-    //  화면 새로 고침
-    // =====================================================================
-
-    /** 여행 목록을 검색어에 맞게 다시 채운다. */
     private void refreshTripList() {
         String keyword = searchField.getText().trim();
         Collection<Trip> trips = keyword.isEmpty() ? manager.getAllTrips() : manager.searchByKeyword(keyword);
@@ -334,7 +298,6 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    /** 선택된 여행의 내용을 오른쪽 화면 전체에 반영한다. */
     private void refreshTripView() {
         for (JButton b : tripButtons) {
             b.setEnabled(current != null);
@@ -353,17 +316,15 @@ public class TravelPlannerGui extends JFrame {
         refreshProgress();
         refreshItineraryTable();
         calendarPanel.setData(manager.getAllTrips(), current);
-        tripList.repaint();   // 목록에 보이는 장소 수 등이 바뀌었을 수 있다
+        tripList.repaint();
     }
 
-    /** 카테고리 콤보박스를 현재 여행의 카테고리로 다시 채운다. */
     private void refreshCategoryFilter() {
         updatingFilter = true;
         Object selected = categoryFilter.getSelectedItem();
         categoryFilter.removeAllItems();
         categoryFilter.addItem(ALL_CATEGORIES);
         if (current != null) {
-            // Set 으로 중복을 없애고 가나다순으로 정렬
             Set<String> categories = new TreeSet<>();
             for (Place p : current.getPlaces()) {
                 categories.add(p.getCategory());
@@ -380,7 +341,6 @@ public class TravelPlannerGui extends JFrame {
         applyCategoryFilter();
     }
 
-    /** 선택한 카테고리의 장소만 표에 보이게 한다. (조건 검색) */
     private void applyCategoryFilter() {
         if (current == null) {
             placeModel.setPlaces(new ArrayList<>());
@@ -400,8 +360,6 @@ public class TravelPlannerGui extends JFrame {
         placeModel.setPlaces(filtered);
     }
 
-
-    /** 방문 완료한 장소 비율을 진행률 바에 표시한다. */
     private void refreshProgress() {
         int total = (current == null) ? 0 : current.getPlaces().size();
         int done = 0;
@@ -414,7 +372,6 @@ public class TravelPlannerGui extends JFrame {
         progressBar.setString(done + " / " + total + "곳 방문");
     }
 
-    /** 일정표(JTable)를 현재 여행의 일정으로 다시 채운다. */
     private void refreshItineraryTable() {
         itineraryModel.setRowCount(0);
         Itinerary it = (current == null) ? null : current.getItinerary();
@@ -452,10 +409,6 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    // =====================================================================
-    //  여행 추가 / 수정 / 삭제
-    // =====================================================================
-
     private void createTrip() {
         Trip t = showTripForm(null);
         if (t != null) {
@@ -483,10 +436,6 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    /**
-     * 여행 정보 입력 창. trip 이 null 이면 새로 만들고, 아니면 그 여행을 수정한다.
-     * 취소하면 null 을 돌려준다. 입력이 잘못되면 알려 주고 다시 입력받는다.
-     */
     private Trip showTripForm(Trip trip) {
         JTextField title = new JTextField(trip == null ? "" : trip.getTitle());
         JTextField destination = new JTextField(trip == null ? "" : trip.getDestination());
@@ -535,7 +484,6 @@ public class TravelPlannerGui extends JFrame {
                 }
                 trip.setTitle(title.getText().trim());
                 trip.setDestination(destination.getText().trim());
-                // 값이 실제로 바뀐 경우에만 setter 호출 (setter 가 기존 일정을 지우기 때문)
                 if (!startDate.equals(trip.getStartDate())) trip.setStartDate(startDate);
                 if (dayCount != trip.getDays()) trip.setDays(dayCount);
                 if (startMin != trip.getDayStartMin() || endMin != trip.getDayEndMin()) {
@@ -550,27 +498,22 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    /** "9:00" 또는 "09:00" → 자정부터 분 */
     private static int parseTime(String text) {
         String s = text.trim();
         LocalTime t = LocalTime.parse(s.length() == 4 ? "0" + s : s);
         return t.getHour() * 60 + t.getMinute();
     }
 
-    // =====================================================================
-    //  장소 추가 / 수정 / 삭제 / 숙소
-    // =====================================================================
-
     private void addPlace() {
         if (current == null) return;
-        finishTyping(placeField);   // 한글 조합 중인 글자를 먼저 확정
+        finishTyping(placeField);
         String query = placeField.getText().trim();
         if (query.isEmpty()) {
             showError("장소 이름을 입력하세요. (예: 경복궁)");
             return;
         }
         Place found = searchPlace(query);
-        if (found == null) return;   // 못 찾았거나 취소
+        if (found == null) return;
         found.setCategory("관광");
         if (showPlaceForm(found, "장소 추가")) {
             current.addPlace(found);
@@ -583,7 +526,7 @@ public class TravelPlannerGui extends JFrame {
         Place p = getSelectedPlace();
         if (p == null) return;
         if (showPlaceForm(p, "장소 수정")) {
-            current.invalidateItinerary();   // 체류 시간이 바뀌면 일정을 다시 만들어야 한다
+            current.invalidateItinerary();
             refreshTripView();
         }
     }
@@ -605,7 +548,7 @@ public class TravelPlannerGui extends JFrame {
                 "숙소 이름이나 주소를 입력하세요.\n(비워 두고 확인을 누르면 숙소 없음으로 바뀝니다)\n"
                         + "숙소를 정하면 매일 숙소에서 출발해 숙소로 돌아오는 일정을 만듭니다.",
                 current.getLodging() == null ? "" : current.getLodging().getName());
-        if (query == null) return;   // 취소
+        if (query == null) return;
         if (query.trim().isEmpty()) {
             current.setLodging(null);
             refreshTripView();
@@ -624,7 +567,6 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    /** 표에서 선택된 장소 (없으면 안내하고 null) */
     private Place getSelectedPlace() {
         if (current == null) return null;
         int viewRow = placeTable.getSelectedRow();
@@ -635,7 +577,6 @@ public class TravelPlannerGui extends JFrame {
         return placeModel.getPlaceAt(viewRow);
     }
 
-    /** 지도(오프라인 목록)에서 장소를 찾는다. 못 찾으면 위도/경도를 직접 입력받는다. 취소하면 null. */
     private Place searchPlace(String query) {
         Place found = null;
         try {
@@ -649,10 +590,6 @@ public class TravelPlannerGui extends JFrame {
         return found;
     }
 
-    /**
-     * 텍스트 칸에서 한글을 조합 중이면(마지막 글자 밑줄 상태) 그 글자를 확정한다.
-     * Mac 에서 조합 중에 대화상자를 띄우면 입력기가 꼬여 창이 멈춘 것처럼 보일 수 있다.
-     */
     private static void finishTyping(JTextField field) {
         java.awt.im.InputContext ic = field.getInputContext();
         if (ic != null) {
@@ -660,7 +597,6 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    /** 검색에 실패했을 때 위도/경도를 직접 입력받는다. 취소하면 null. */
     private Place askCoordinates(String name) {
         JTextField lat = new JTextField();
         JTextField lng = new JTextField();
@@ -687,12 +623,11 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    /** 장소 정보 입력 창 (추가/수정 공용). 확인을 누르면 place 에 값을 넣고 true. */
     private boolean showPlaceForm(Place place, String dialogTitle) {
         JTextField name = new JTextField(place.getName());
         JSpinner stay = new JSpinner(new SpinnerNumberModel(place.getStayMinutes(), 0, 1440, 10));
         JComboBox<String> category = new JComboBox<>(DEFAULT_CATEGORIES);
-        category.setEditable(true);   // 목록에 없는 카테고리도 직접 입력 가능
+        category.setEditable(true);
         category.setSelectedItem(place.getCategory());
         JTextField memo = new JTextField(place.getMemo());
 
@@ -721,10 +656,6 @@ public class TravelPlannerGui extends JFrame {
         return true;
     }
 
-    // =====================================================================
-    //  일정 만들기
-    // =====================================================================
-
     private void buildItinerary() {
         if (current == null) return;
         if (current.getPlaces().isEmpty()) {
@@ -752,11 +683,6 @@ public class TravelPlannerGui extends JFrame {
         }
     }
 
-    // =====================================================================
-    //  달력 날짜 클릭
-    // =====================================================================
-
-    /** 달력에서 날짜를 눌렀을 때: 그 날짜에 해당하는 여행의 일정을 보여 준다. */
     private void showDayDetail(LocalDate date) {
         StringBuilder text = new StringBuilder();
         for (Trip t : manager.searchByDate(date)) {
@@ -788,11 +714,6 @@ public class TravelPlannerGui extends JFrame {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // =====================================================================
-    //  기타 도우미
-    // =====================================================================
-
-    /** "D-5", "D-DAY", "여행 중", "종료" 같은 표시 */
     private static String dDayText(Trip t) {
         LocalDate today = LocalDate.now();
         if (today.isAfter(t.getEndDate())) return "종료";
@@ -818,7 +739,6 @@ public class TravelPlannerGui extends JFrame {
         System.exit(0);
     }
 
-    /** 여행 목록에는 "여행 이름  D-day" 만 한 줄로 보여 준다 */
     private static class TripCellRenderer extends DefaultListCellRenderer {
         @Override
         public Component getListCellRendererComponent(JList<?> list, Object value, int index,

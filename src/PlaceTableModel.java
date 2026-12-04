@@ -2,15 +2,11 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.table.AbstractTableModel;
 
-/**
- * 장소 목록을 JTable 에 보여 주기 위한 테이블 모델.
- * 첫 번째 열(완료)은 Boolean 이라 JTable 이 자동으로 체크박스로 그려 준다.
- */
 public class PlaceTableModel extends AbstractTableModel {
     private static final String[] COLUMNS = {"완료", "이름", "카테고리", "체류(분)", "주소", "메모"};
 
     private List<Place> places = new ArrayList<>();
-    private Runnable onVisitedChanged;   // 체크박스가 바뀌었을 때 실행할 동작 (진행률 갱신 등)
+    private Runnable onVisitedChanged;
 
     public void setPlaces(List<Place> places) {
         this.places = places;
@@ -36,14 +32,14 @@ public class PlaceTableModel extends AbstractTableModel {
 
     @Override
     public Class<?> getColumnClass(int column) {
-        if (column == 0) return Boolean.class;   // 체크박스
-        if (column == 3) return Integer.class;   // 숫자 (오른쪽 정렬로 표시)
+        if (column == 0) return Boolean.class;
+        if (column == 3) return Integer.class;
         return String.class;
     }
 
     @Override
     public boolean isCellEditable(int row, int column) {
-        return column == 0;   // 완료 체크박스만 표에서 바로 바꿀 수 있다
+        return column == 0;
     }
 
     @Override

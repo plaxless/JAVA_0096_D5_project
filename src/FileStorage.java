@@ -109,7 +109,6 @@ public class FileStorage {
                 }
             }
         } catch (RuntimeException e) {
-            // 망가진 파일을 그대로 두면 종료할 때 빈 데이터로 덮어써 버리므로 따로 복사해 둔다
             File backup = new File(file.getPath() + ".bak");
             java.nio.file.Files.copy(file.toPath(), backup.toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
